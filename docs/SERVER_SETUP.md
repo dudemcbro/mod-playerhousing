@@ -263,6 +263,7 @@ remove the client patch and the addon.
 | What you see | Why, and the fix |
 | --- | --- |
 | Log: definitions failed to load, housing disabled | Only part of the world SQL went in. Look for an `sql.updates` error in the log; `Updates.EnableDatabases` must include the world database. Or run `apply_sql.sh`, then restart. |
+| Log: Krook's creature template (entry 900200) is missing, or isn't Krook; no Krook beside the innkeepers | Another module's SQL deleted or reused his entry (mod-goblin-vendor did, until its fix). Stop the worldserver, run `apply_sql.sh` and start it again. |
 | Players walk into an invisible wall where the hall stood | The server data step was skipped (step 4), or the player has no client patch. |
 | Players see the hall but walk through it | The player is missing the client patch, or another patch loads after it and wins. |
 | Housing items are red question marks | Same: the client patch is missing or loads too early. |

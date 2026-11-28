@@ -333,6 +333,30 @@ void PlayerHousingMgr::ConvertLegacyData()
         CharacterDatabase.DirectExecute("DELETE FROM mod_playerhousing_meta WHERE meta_key='hall_cleared'");
 }
 
+namespace
+{
+    // Krook's rows come from the world SQL, and another module's SQL can delete or reuse his
+    // entry (an old cleanup in mod-goblin-vendor deleted 900200). The core then skips his
+    // spawns in the capitals, without a word when its sql logger is off, so say it here.
+    void CheckSteward(uint32 entry)
+    {
+        CreatureTemplate const* steward = sObjectMgr->GetCreatureTemplate(entry);
+        std::string problem;
+        if (!steward)
+            problem = "is missing";
+        else if (sObjectMgr->GetScriptName(steward->ScriptID) != "npc_playerhousing_steward")
+            problem = Acore::StringFormat("is '{}', not Krook", steward->Name);
+        else if (steward->Models.empty())
+            problem = "has no creature_template_model row";
+        else
+            return;
+
+        LOG_ERROR("module", "mod-playerhousing: Krook's creature template (entry {}) {}, so he can't stand beside the capitals' "
+            "innkeepers or on the islands, and players can't get a House Key. Another module's SQL may have changed it: stop the "
+            "worldserver, run tools/release/apply_sql.sh and start it again.", entry, problem);
+    }
+}
+
 void PlayerHousingMgr::OnStartup()
 {
     LoadConfig();
@@ -350,6 +374,7 @@ void PlayerHousingMgr::OnStartup()
         return;
     }
 
+    CheckSteward(_stewardEntry);
     ConvertLegacyData();
     MergeAccountHomes();
     PurgeLeftovers();
